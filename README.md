@@ -14,7 +14,7 @@ This is an early single-depot, single-day prototype. It is not a production disp
 - OR-Tools route sequencing/assignment for whole shipments, payload checks, heuristic geometric fit checks, route map, whole-order reassignment, stop reordering, and Excel dispatch export.
 - OR-Tools CP-SAT fleet loading assigns whole shipments to available vehicles under payload and volume limits, prioritizing shipments served, vehicle count, the selected distance/time route proxy, configured per-km cost as a lower-priority tie-break (when supplied), and total active cargo volume. Candidate loads are checked by a bounded geometric packer using four parcel-ordering strategies and three placement strategies, followed by a best-fit repair pass that tries currently unassigned shipments in every capacity-eligible van. This remains a best-found heuristic, not a proof of global optimality or infeasibility.
 - A vehicle-by-vehicle parcel manifest reports per-vehicle load sequence, delivery stop, stable parcel-unit ID, shipment, selected orientation, oriented dimensions, and x/y/z position. With the current single rear-door vehicle model, stop 1 is placed nearest the rear door and later stops deeper toward the cab; the warehouse loads in reverse route order, numbered in the manifest. The 2D view marks the rear-door end, and stop-order edits trigger a new packing check. This is a conservative geometric access heuristic, not a verified handling or safety procedure.
-- An extended synthetic scenario is selectable directly in Plan dispatch: 24 delivery points, 147 variable-size parcel units (about 3.18 tonnes), 12 parcel shapes/orientation rules, and eight available vehicles. A matching workbook can be downloaded from the sidebar; selecting the scenario does not change the catalog. An explicit append-only sidebar action can add its records to the catalogs.
+- An extended synthetic scenario is selectable directly in Plan dispatch: 24 delivery points, 147 variable-size parcel units (about 3.18 tonnes), 12 parcel shapes/orientation rules, and eight available vehicles. A matching workbook can be downloaded from **Demo data & templates**; selecting the scenario does not change the catalog. An explicit append-only action in the same menu can add its records to the catalogs.
 - Draft editing supports whole-order vehicle reassignment, delivery-stop reordering, and individual parcel-unit orientation changes. A parcel orientation change repacks and revalidates that vehicle; approved plans are locked.
 - Approval with an allocation ledger. Catalog quantities selected in an approved plan are consumed transactionally; unselected remaining quantities stay available. Approved plans are locked.
 - Local SQLite persistence for catalogs, shipments, plans, allocation records, and events.
@@ -45,7 +45,7 @@ After the project is published on GitHub, use GitHub's **Code → Clone** comman
 
 The local database is `paracoat.db` in the project directory. To use a different path, set `PARACOAT_DB_PATH` before starting Streamlit.
 
-The app seeds an empty database with a small synthetic demonstration catalog. Plan dispatch also has an **Extended demo scenario** with 24 synthetic deliveries, 147 parcel units, and eight available vehicles. Selecting that source does not alter the catalog. Use the sidebar download for its workbook or the append-only **Add demo data to catalogs** action to add its shipments, SKUs, and vehicles to the catalog workspaces. Existing records are kept; repeated imports skip existing demo IDs. Replace synthetic records with verified company data before operational use.
+The app seeds an empty database with a small synthetic demonstration catalog. Plan dispatch also has an **Extended demo scenario** with 24 synthetic deliveries, 147 parcel units, and eight available vehicles. Selecting that source does not alter the catalog. Use **Demo data & templates** for its workbook or the append-only **Add demo data to catalogs** action to add its shipments, SKUs, and vehicles to the catalog workspaces. Existing records are kept; repeated imports skip existing demo IDs. Replace synthetic records with verified company data before operational use.
 
 ## Docker
 
@@ -77,7 +77,7 @@ See [the latest recorded benchmark](benchmarks/optimizer_benchmark.md) for measu
 
 ## Workbook import
 
-The sidebar provides an input workbook template with four sheets:
+**Demo data & templates** provides an input workbook template with four sheets:
 
 - **Orders:** `Order_ID`, `Customer_Name`, `Address`, `Latitude`, `Longitude`, `Priority`, optional `Window_Start`, `Window_End`, and `Service_Minutes`.
 - **Parcels:** `Order_ID`, `Parcel_ID`, `Quantity`, `Length_cm`, `Width_cm`, `Height_cm`, `Weight_kg`, optional `Stackable`, `Max_Stack_Weight_kg`, and `Rotation`.

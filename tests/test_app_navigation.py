@@ -14,21 +14,21 @@ def test_dashboard_shortcuts_and_selected_shipments(monkeypatch,tmp_path):
 
     app.session_state["overview_selected_shipments"]=["ORD-1001","ORD-1002"]
     app.run()
-    assert not app.button[0].disabled
-    app.button[0].click().run()
+    assert not app.button(key="overview_plan_selected").disabled
+    app.button(key="overview_plan_selected").click().run()
     assert not app.exception
-    assert app.sidebar.radio[0].value=="Plan dispatch"
+    assert app.sidebar.radio(key="workspace_nav").value=="Plan dispatch"
     assert app.multiselect[0].value==["ORD-1001","ORD-1002"]
 
-    app.sidebar.radio[0].set_value("Overview").run()
-    app.button[1].click().run()
+    app.sidebar.radio(key="workspace_nav").set_value("Overview").run()
+    app.button(key="overview_new_shipment").click().run()
     assert not app.exception
-    assert app.sidebar.radio[0].value=="Shipments"
+    assert app.sidebar.radio(key="workspace_nav").value=="Shipments"
 
-    app.sidebar.radio[0].set_value("Overview").run()
-    app.button[2].click().run()
+    app.sidebar.radio(key="workspace_nav").set_value("Overview").run()
+    app.button(key="overview_add_vehicle").click().run()
     assert not app.exception
-    assert app.sidebar.radio[0].value=="Fleet"
+    assert app.sidebar.radio(key="workspace_nav").value=="Fleet"
 
 
 def test_shipment_create_edit_and_cancel_ui_flow(monkeypatch,tmp_path):
@@ -36,7 +36,7 @@ def test_shipment_create_edit_and_cancel_ui_flow(monkeypatch,tmp_path):
     monkeypatch.setenv("PARACOAT_DB_PATH",str(db_path))
     app_path=Path(__file__).resolve().parents[1]/"app.py"
     app=AppTest.from_file(str(app_path),default_timeout=30).run()
-    app.sidebar.radio[0].set_value("Shipments").run()
+    app.sidebar.radio(key="workspace_nav").set_value("Shipments").run()
 
     next(widget for widget in app.multiselect if widget.label=="Parcel types").set_value(["P-1001-A"]).run()
     for widget in app.text_input:
@@ -65,7 +65,7 @@ def test_fleet_form_rejects_invalid_door_and_saves_valid_vehicle(monkeypatch,tmp
     monkeypatch.setenv("PARACOAT_DB_PATH",str(db_path))
     app_path=Path(__file__).resolve().parents[1]/"app.py"
     app=AppTest.from_file(str(app_path),default_timeout=30).run()
-    app.sidebar.radio[0].set_value("Fleet").run()
+    app.sidebar.radio(key="workspace_nav").set_value("Fleet").run()
     next(widget for widget in app.selectbox if widget.label=="Vehicle record").set_value("+ Add new vehicle")
     values={"Vehicle ID *":"UI-VEH-1","Vehicle name":"UI van","Registration / plate":"UI-PLATE-1"}
     for widget in app.text_input:
@@ -90,7 +90,7 @@ def test_parcel_catalog_create_and_archive_ui_flow(monkeypatch,tmp_path):
     monkeypatch.setenv("PARACOAT_DB_PATH",str(db_path))
     app_path=Path(__file__).resolve().parents[1]/"app.py"
     app=AppTest.from_file(str(app_path),default_timeout=30).run()
-    app.sidebar.radio[0].set_value("Parcel catalog").run()
+    app.sidebar.radio(key="workspace_nav").set_value("Parcel catalog").run()
     next(widget for widget in app.selectbox if widget.label=="Parcel record").set_value("+ Add parcel type")
     fields={"SKU / parcel ID *":"UI-BOX-1","Description *":"UI carton","Category":"Carton"}
     for widget in app.text_input:
@@ -113,7 +113,7 @@ def test_dispatch_build_shows_parcel_vehicle_orientation_manifest(monkeypatch,tm
     monkeypatch.setenv("PARACOAT_DB_PATH",str(tmp_path/"dispatch-ui.db"))
     app_path=Path(__file__).resolve().parents[1]/"app.py"
     app=AppTest.from_file(str(app_path),default_timeout=45).run()
-    app.sidebar.radio[0].set_value("Plan dispatch").run()
+    app.sidebar.radio(key="workspace_nav").set_value("Plan dispatch").run()
     next(widget for widget in app.selectbox if widget.label=="Travel estimate source").set_value("Straight-line estimate")
     next(widget for widget in app.button if widget.label=="Build dispatch plan").click().run()
     assert not app.exception
@@ -146,13 +146,13 @@ def test_load_tab_shows_search_candidate_diagnostics(monkeypatch,tmp_path):
     monkeypatch.setenv("PARACOAT_DB_PATH",str(tmp_path/"optimizer-diagnostics.db"))
     app_path=Path(__file__).resolve().parents[1]/"app.py"
     app=AppTest.from_file(str(app_path),default_timeout=45).run()
-    app.sidebar.radio[0].set_value("Plan dispatch").run()
+    app.sidebar.radio(key="workspace_nav").set_value("Plan dispatch").run()
     next(widget for widget in app.selectbox if widget.label=="Travel estimate source").set_value("Straight-line estimate")
     next(widget for widget in app.button if widget.label=="Build dispatch plan").click().run()
     assert not app.exception
     plan=app.session_state["plan"]
     assert plan["load_candidate_diagnostics"]
-    app.sidebar.radio[0].set_value("Plan dispatch").run()
+    app.sidebar.radio(key="workspace_nav").set_value("Plan dispatch").run()
     assert not app.exception
     assert any(item.label=="Load check" for item in app.tabs)
     assert any(item.label=="Optimizer candidate diagnostics" for item in app.get("expander"))
@@ -163,15 +163,15 @@ def test_extended_demo_source_exposes_large_replaceable_scenario(monkeypatch,tmp
     app_path=Path(__file__).resolve().parents[1]/"app.py"
     app=AppTest.from_file(str(app_path),default_timeout=45).run()
     db_path=tmp_path/"extended-demo-ui.db"
-    next(widget for widget in app.sidebar.button if widget.label=="Add demo data to catalogs").click().run()
+    next(widget for widget in app.button if widget.label=="Add demo data to catalogs").click().run()
     assert not app.exception
     assert len(list_shipments(db_path))==29
     assert len(get_products(db_path))==17
     assert len(get_vehicles(db_path))==11
-    next(widget for widget in app.sidebar.button if widget.label=="Add demo data to catalogs").click().run()
+    next(widget for widget in app.button if widget.label=="Add demo data to catalogs").click().run()
     assert not app.exception
     assert len(list_shipments(db_path))==29
-    app.sidebar.radio[0].set_value("Plan dispatch").run()
+    app.sidebar.radio(key="workspace_nav").set_value("Plan dispatch").run()
     next(widget for widget in app.radio if widget.label=="Planning source").set_value("Extended demo scenario").run()
     assert not app.exception
     assert any(widget.label=="Synthetic shipments" for widget in app.multiselect)
@@ -182,12 +182,11 @@ def test_extended_demo_source_exposes_large_replaceable_scenario(monkeypatch,tmp
     next(widget for widget in app.button if widget.label=="Build dispatch plan").click().run()
     assert not app.exception
     plan=app.session_state["plan"]
-    assert not plan["complete"]
-    assert plan["vehicles_used"]>=2
-    assert sum(len(ids) for ids in plan["assignments"].values())>=6
-    assert plan["placements"]
-    assert plan["unassigned"]
-    assert len(plan["placements"])<147
+    assert plan["complete"]
+    assert plan["vehicles_used"] == 8
+    assert not plan["unassigned"]
+    assert len(plan["placements"]) == 147
+    assert sum(map(len, plan["assignments"].values())) == 24
     route_ids=[str(row["Order_ID"]) for row in plan["routes"]]
     assigned_ids={str(order_id) for groups in plan["assignments"].values() for order_id in groups}
     expected_route_pairs={(str(order_id),str(vehicle_id))
@@ -214,4 +213,4 @@ def test_extended_demo_source_exposes_large_replaceable_scenario(monkeypatch,tmp
             (row["Delivery_Stop"] for row in load),reverse=True)
     export=next(widget for widget in app.get("download_button")
                 if widget.label=="Download dispatch workbook")
-    assert export.disabled
+    assert not export.disabled

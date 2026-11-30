@@ -232,6 +232,53 @@ def _pack_order(cargo, vehicle, orientation_overrides, position_overrides, strat
     return (layout if found else None),attempts,(None if found else layout)
 
 
+def _route_floor_layout(cargo, vehicle, orientation_overrides, deadline):
+    """Fill the floor from cab to door, keeping earlier deliveries reachable."""
+    if not cargo or any(item["delivery_stop"] is None for item in cargo):
+        return None
+    length = float(vehicle.Interior_Length_cm)
+    width = float(vehicle.Interior_Width_cm)
+    height = float(vehicle.Interior_Height_cm)
+    door_width = float(vehicle.get("Door_Width_cm", 0) or width)
+    door_height = float(vehicle.get("Door_Height_cm", 0) or height)
+    ordered = sorted(cargo, key=lambda item: (
+        -item["delivery_stop"], -item["row"].Length_cm * item["row"].Width_cm
+    ))
+    footprints = []
+    positions = {}
+    orientations = {}
+    for item in ordered:
+        if deadline is not None and time.monotonic() >= deadline:
+            return None
+        unit = item["unit_id"]
+        candidates = []
+        for orientation, (l, w, h) in orientation_options(item["row"]):
+            if orientation_overrides.get(unit, orientation) != orientation:
+                continue
+            if w > min(width, door_width) or h > min(height, door_height):
+                continue
+            offsets = {0, width - w}
+            for left, right, _ in footprints:
+                offsets.update((left - w, right))
+            for y in offsets:
+                if y < 0 or y + w > width:
+                    continue
+                x = max((end for left, right, end in footprints
+                         if y < right and left < y + w), default=0)
+                if x + l <= length:
+                    candidates.append((x + l, l * w, y, x, w, orientation))
+        if not candidates:
+            return None
+        end, _, y, x, w, orientation = min(candidates)
+        footprints.append((y, y + w, end))
+        positions[unit] = (x, y, 0)
+        orientations[unit] = orientation
+    # Replay every coordinate through the same checks used for manual edits.
+    packed, _, _ = _pack_order(ordered, vehicle, orientations, positions,
+                               "low", 0, deadline)
+    return packed
+
+
 def check_fit(parcels, vehicle, orientation_overrides=None, max_backtracks=1000, position_overrides=None, deadline=None):
     orientation_overrides=orientation_overrides or {}
     position_overrides=position_overrides or {}
@@ -279,14 +326,15 @@ def check_fit(parcels, vehicle, orientation_overrides=None, max_backtracks=1000,
         parcel_metrics(item)[3],
         -parcel_metrics(item)[4] if parcel_metrics(item)[3]==0 else 0))
     L,W,H = (float(vehicle.Interior_Length_cm),float(vehicle.Interior_Width_cm),float(vehicle.Interior_Height_cm))
-    packed=None
+    packed = None if position_overrides else _route_floor_layout(cargo, vehicle, orientation_overrides, deadline)
+    strategy = "route_floor" if packed else None
     invalid_layout=None
     backtracks=0
     timed_out=False
     search_variants=[(ordered,strategy) for ordered in
                      (base_order,volume_order,longest_order,reverse_stop_order)
                      for strategy in ("low","high","compact")]
-    for variant_index,(ordered,strategy) in enumerate(search_variants):
+    for variant_index,(ordered,strategy) in enumerate([] if packed else search_variants):
         if deadline is not None and time.monotonic()>=deadline:
             timed_out=True;break
         remaining_backtracks=max_backtracks-backtracks

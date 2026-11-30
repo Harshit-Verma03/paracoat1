@@ -450,7 +450,6 @@ def optimize_fleet_loading(orders,parcels,fleet,distances,durations,objective="D
         partial_assignments={vehicle_id:assigned_orders for vehicle_id,assigned_orders in feasible_assignments.items() if vehicle_id not in failed_vehicle_ids}
         partial_placements=[row for row in placements if row.get("Vehicle_ID") not in failed_vehicle_ids]
         partial_fit={vehicle_id:result for vehicle_id,result in feasible_fits.items() if vehicle_id not in failed_vehicle_ids}
-        final_validation=validation
         partial_unassigned=[{"Order_ID":order_id,"Reason":"No feasible vehicle assignment was found."}
                             for order_id in order_ids if solver.Value(unassigned[order_id])]
         for _,failed_orders,reason in failed_groups:

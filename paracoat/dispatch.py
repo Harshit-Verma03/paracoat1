@@ -28,7 +28,7 @@ def _set_load_sequence(placements):
     groups={}
     for row in placements:groups.setdefault(str(row.get("Vehicle_ID","")),[]).append(row)
     for rows in groups.values():
-        rows.sort(key=lambda row:(-int(row.get("Delivery_Stop",0) or 0),str(row.get("Parcel_Unit_ID",""))))
+        rows.sort(key=lambda row:(-int(row.get("Delivery_Stop",0) or 0),float(row.get("Z_cm",0)),float(row.get("X_cm",0)),str(row.get("Parcel_Unit_ID",""))))
         for sequence,row in enumerate(rows,1):row["Load_Sequence"]=sequence
     return placements
 
